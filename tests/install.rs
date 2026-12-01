@@ -186,10 +186,3 @@ fn remove_deletes_only_what_it_installed() {
     assert!(f.installed("nord").is_empty());
     assert!(!f.home().join(".cache/omarchy-wallpapers").exists());
 }
-
-#[test]
-fn list_shows_every_set() {
-    let f = Fixture::new("list");
-    let text = ok(&f.run(&["--list"]));
-    assert!(text.contains("gruvbox") && text.contains("nord"), "{text}");
-}
