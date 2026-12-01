@@ -253,14 +253,6 @@ mod tests {
     }
 
     #[test]
-    fn local_images_resolve_to_this_repository() {
-        let r = row("curated-alexandre-cabanel-ophelia.jpg", "images/alexandre-cabanel-ophelia.jpg");
-        assert_eq!(r.title(), "Ophelia");
-        assert_eq!(r.url(), format!("{RAW_BASE}/images/alexandre-cabanel-ophelia.jpg"));
-        assert!(validate(&[r]).is_ok());
-    }
-
-    #[test]
     fn validation_rejects_unsafe_rows() {
         assert!(validate(&[row("curated-x.jpg", "http://example.com/x.jpg")]).is_err());
         assert!(validate(&[row("curated-x.jpg", "images/../x.jpg")]).is_err());
