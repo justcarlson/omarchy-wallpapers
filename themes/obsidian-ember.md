@@ -4,7 +4,7 @@
 
 <a href="https://justcarlson.github.io/omarchy-wallpapers/#obsidian-ember"><img src="../docs/themes/obsidian-ember.jpg" alt="Obsidian Ember on the desktop"></a>
 
-Obsidian Ember is a custom Omarchy theme bundled here. The installer puts the theme and its wallpapers on your desktop in one step: `install.sh -s -- obsidian-ember` installs both the theme and its 24 wallpapers. Its [Aether theme blueprint](../custom-themes/obsidian-ember/blueprint.json) applies the theme's full palette.
+Obsidian Ember is a custom Omarchy theme bundled here. The installer puts the theme and its wallpapers on your desktop in one step: `curl -fsSL https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/install.sh | bash -s -- obsidian-ember` installs both the theme and its 24 wallpapers. Its [Aether theme blueprint](../custom-themes/obsidian-ember/blueprint.json) applies the theme's full palette.
 
 <a href="https://justcarlson.github.io/omarchy-wallpapers/#obsidian-ember"><img src="../docs/mosaics/obsidian-ember.jpg" alt="All 24 Obsidian Ember wallpapers"></a>
 

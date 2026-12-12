@@ -257,6 +257,7 @@ fn a_plain_run_updates_present_themes_and_keeps_your_own_files() {
     let text = ok(&f.run(&[]));
     assert!(text.contains("Kept your own"), "{text}");
     assert_eq!(fs::read_to_string(f.theme_file("colors.toml")).unwrap(), "mine");
+    ok(&f.run(&["--check"]));
 }
 
 #[test]

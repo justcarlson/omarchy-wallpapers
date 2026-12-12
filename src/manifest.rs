@@ -277,6 +277,11 @@ pub fn validate_custom(files: &[CustomFile]) -> Result<()> {
         ensure!(f.source == format!("custom-themes/{}/{}", f.theme, f.file), "{at}: source must be custom-themes/{}/{}", f.theme, f.file);
         ensure!(seen.insert(at.clone()), "{at}: duplicate row");
     }
+    for theme in files.iter().map(|f| f.theme.as_str()).collect::<HashSet<_>>() {
+        for file in CUSTOM_FILES {
+            ensure!(seen.contains(&format!("{theme}/{file}")), "{theme}/{file}: every custom theme ships {}", CUSTOM_FILES.join(" and "));
+        }
+    }
     Ok(())
 }
 
@@ -339,8 +344,12 @@ mod tests {
     #[test]
     fn custom_manifest_round_trips_and_rejects_unsafe_rows() {
         let sha = "b".repeat(64);
-        let good = format!("{CUSTOM_HEADER}ember\t{sha}\tcolors.toml\tcustom-themes/ember/colors.toml\n");
-        assert_eq!(parse_custom(&good).unwrap(), [CustomFile::new("ember", "colors.toml", sha.clone())]);
+        let colors = format!("ember\t{sha}\tcolors.toml\tcustom-themes/ember/colors.toml\n");
+        let good = format!("{CUSTOM_HEADER}{colors}ember\t{sha}\tpreview.png\tcustom-themes/ember/preview.png\n");
+        let files = parse_custom(&good).unwrap();
+        assert_eq!(files[0], CustomFile::new("ember", "colors.toml", sha.clone()));
+        let lone = parse_custom(&format!("{CUSTOM_HEADER}{colors}"));
+        assert!(lone.is_err(), "a theme without its preview.png is rejected");
         for bad in [
             format!("Ember\t{sha}\tcolors.toml\tcustom-themes/Ember/colors.toml"),
             format!("ember\t{}\tcolors.toml\tcustom-themes/ember/colors.toml", "B".repeat(64)),

@@ -282,13 +282,13 @@ for theme in "${bundled_order[@]}"; do
       [[ -z ${tracked[$theme/$file]:-} ]] || managed[$theme/$file]=1
       continue
     fi
+    if $auto_themes && [[ -f $target && -z ${tracked[$theme/$file]:-} ]]; then
+      [[ $mode == check ]] || say "Kept your own $target"
+      continue
+    fi
     if [[ $mode == check ]]; then
       say "Missing or changed: $target"
       problems=$((problems + 1))
-      continue
-    fi
-    if $auto_themes && [[ -f $target && -z ${tracked[$theme/$file]:-} ]]; then
-      say "Kept your own $target"
       continue
     fi
     if ! fetch "$source" "$checksum"; then

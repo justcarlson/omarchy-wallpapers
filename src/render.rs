@@ -144,7 +144,7 @@ fn theme_page(theme: &Theme, name: &str, rows: &[&Row]) -> String {
         format!(
             "<a href=\"{SITE}/#{name}\"><img src=\"../{preview}\" alt=\"{title} on the desktop\"></a>\n\n\
              {title} is a custom Omarchy theme bundled here. The installer puts the theme and its wallpapers on your desktop in one step: \
-             `install.sh -s -- {name}` installs both the theme and its {count_text}. \
+             `{INSTALL} -s -- {name}` installs both the theme and its {count_text}. \
              Its [Aether theme blueprint](../{blueprint}) applies the theme's full palette.\n\n",
             preview = theme_preview_path(name).display(),
             blueprint = theme_blueprint_path(name).display(),

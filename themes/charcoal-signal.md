@@ -4,7 +4,7 @@
 
 <a href="https://justcarlson.github.io/omarchy-wallpapers/#charcoal-signal"><img src="../docs/themes/charcoal-signal.jpg" alt="Charcoal Signal on the desktop"></a>
 
-Charcoal Signal is a custom Omarchy theme bundled here. The installer puts the theme and its wallpapers on your desktop in one step: `install.sh -s -- charcoal-signal` installs both the theme and its 24 wallpapers. Its [Aether theme blueprint](../custom-themes/charcoal-signal/blueprint.json) applies the theme's full palette.
+Charcoal Signal is a custom Omarchy theme bundled here. The installer puts the theme and its wallpapers on your desktop in one step: `curl -fsSL https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/install.sh | bash -s -- charcoal-signal` installs both the theme and its 24 wallpapers. Its [Aether theme blueprint](../custom-themes/charcoal-signal/blueprint.json) applies the theme's full palette.
 
 <a href="https://justcarlson.github.io/omarchy-wallpapers/#charcoal-signal"><img src="../docs/mosaics/charcoal-signal.jpg" alt="All 24 Charcoal Signal wallpapers"></a>
 

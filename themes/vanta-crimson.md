@@ -4,7 +4,7 @@
 
 <a href="https://justcarlson.github.io/omarchy-wallpapers/#vanta-crimson"><img src="../docs/themes/vanta-crimson.jpg" alt="Vanta Crimson on the desktop"></a>
 
-Vanta Crimson is a custom Omarchy theme bundled here. The installer puts the theme and its wallpapers on your desktop in one step: `install.sh -s -- vanta-crimson` installs both the theme and its 24 wallpapers. Its [Aether theme blueprint](../custom-themes/vanta-crimson/blueprint.json) applies the theme's full palette.
+Vanta Crimson is a custom Omarchy theme bundled here. The installer puts the theme and its wallpapers on your desktop in one step: `curl -fsSL https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/install.sh | bash -s -- vanta-crimson` installs both the theme and its 24 wallpapers. Its [Aether theme blueprint](../custom-themes/vanta-crimson/blueprint.json) applies the theme's full palette.
 
 <a href="https://justcarlson.github.io/omarchy-wallpapers/#vanta-crimson"><img src="../docs/mosaics/vanta-crimson.jpg" alt="All 24 Vanta Crimson wallpapers"></a>
 
