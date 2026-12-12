@@ -1,0 +1,27 @@
+{
+  "name": "Vanta Crimson - Geodesic Eclipse",
+  "palette": {
+    "colors": [
+      "#090909",
+      "#969696",
+      "#c3c3c3",
+      "#f2f2f2",
+      "#808080",
+      "#acacac",
+      "#dadada",
+      "#d7d7d7",
+      "#62605a",
+      "#a8a8a8",
+      "#d6d6d6",
+      "#f5f5f5",
+      "#929292",
+      "#bfbfbf",
+      "#eeeeee",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-geodesic-eclipse.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "b44b8940e916ad1ac06dab9a59c8224f49805178bc3d7bc5c16d70807b3ae3dc"
+}

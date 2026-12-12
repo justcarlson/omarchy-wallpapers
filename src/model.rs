@@ -1,6 +1,7 @@
 use crate::manifest::Row;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Colours from a theme's Omarchy `colors.toml`, kept in `themes.json`.
@@ -11,6 +12,9 @@ pub struct Theme {
     pub background: String,
     pub foreground: String,
     pub accent: String,
+    /// True when this repository bundles the theme in `custom-themes/<name>/`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub custom: bool,
 }
 
 impl Theme {
@@ -38,6 +42,35 @@ pub struct Palette {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub light_mode: bool,
     pub mode: String,
+}
+
+/// The Aether blueprint of a whole bundled theme: its 16 ANSI colours and the
+/// extra colours Aether applies, with the theme's first wallpaper.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeBlueprint {
+    pub name: String,
+    pub palette: ThemePalette,
+    pub timestamp: i64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemePalette {
+    pub colors: Vec<String>,
+    pub extended_colors: BTreeMap<String, String>,
+    pub wallpaper_url: String,
+    pub light_mode: bool,
+    pub mode: String,
+}
+
+pub fn theme_blueprint_path(theme: &str) -> PathBuf {
+    PathBuf::from(format!("custom-themes/{theme}/blueprint.json"))
+}
+
+/// The desktop screenshot of a bundled theme.
+pub fn theme_preview_path(theme: &str) -> PathBuf {
+    PathBuf::from(format!("docs/themes/{theme}.jpg"))
 }
 
 pub fn blueprint_path(row: &Row) -> PathBuf {

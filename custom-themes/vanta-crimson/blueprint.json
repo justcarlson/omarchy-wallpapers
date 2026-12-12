@@ -1,0 +1,35 @@
+{
+  "name": "Vanta Crimson",
+  "palette": {
+    "colors": [
+      "#111111",
+      "#f0405f",
+      "#a3b39c",
+      "#e2d6b4",
+      "#8fa2b8",
+      "#c99aa7",
+      "#b2c4ca",
+      "#c8c8c4",
+      "#70706e",
+      "#ff6a84",
+      "#c1ceba",
+      "#f2ead2",
+      "#b0bfd0",
+      "#e0bcc6",
+      "#cfdce0",
+      "#f2f2f0"
+    ],
+    "extendedColors": {
+      "accent": "#e11d48",
+      "background": "#111111",
+      "cursor": "#e11d48",
+      "foreground": "#f2f2f0",
+      "selection_background": "#3a1a22",
+      "selection_foreground": "#f2f2f0"
+    },
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-hyperboloid-shell-macro.png",
+    "lightMode": false,
+    "mode": "dark"
+  },
+  "timestamp": 0
+}

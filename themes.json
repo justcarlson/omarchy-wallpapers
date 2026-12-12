@@ -13,6 +13,14 @@
     "foreground": "#4c4f69",
     "accent": "#1e66f5"
   },
+  "charcoal-signal": {
+    "title": "Charcoal Signal",
+    "mode": "dark",
+    "background": "#161616",
+    "foreground": "#F2F2F0",
+    "accent": "#DC143C",
+    "custom": true
+  },
   "dracula": {
     "title": "Dracula",
     "mode": "dark",
@@ -111,6 +119,14 @@
     "foreground": "#d8dee9",
     "accent": "#81a1c1"
   },
+  "obsidian-ember": {
+    "title": "Obsidian Ember",
+    "mode": "dark",
+    "background": "#0D0D0F",
+    "foreground": "#F0ECE4",
+    "accent": "#E11D48",
+    "custom": true
+  },
   "retro-82": {
     "title": "Retro 82",
     "mode": "dark",
@@ -152,6 +168,14 @@
     "background": "#1a1b26",
     "foreground": "#a9b1d6",
     "accent": "#7aa2f7"
+  },
+  "vanta-crimson": {
+    "title": "Vanta Crimson",
+    "mode": "dark",
+    "background": "#111111",
+    "foreground": "#F2F2F0",
+    "accent": "#E11D48",
+    "custom": true
   },
   "vantablack": {
     "title": "Vantablack",

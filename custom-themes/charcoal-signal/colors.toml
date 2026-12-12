@@ -1,0 +1,57 @@
+# Charcoal Signal -- justcarlsondev. canonical stream dark.
+# Omarchy v4 semantic palette + Aether ANSI keys. Designer: Claude Fable 5.2.
+mode = "dark"
+
+accent = "#DC143C"
+selection = "#4A1522"
+muted = "#70706E"
+
+background = "#161616"
+dark_background = "#111111"
+darker_background = "#0C0C0C"
+lighter_background = "#2A2A2A"
+
+foreground = "#F2F2F0"
+dark_foreground = "#A8A8A4"
+light_foreground = "#F7F7F5"
+bright_foreground = "#FFFFFF"
+
+red = "#F25C72"
+yellow = "#E2C277"
+orange = "#E8935A"
+green = "#9DBF8A"
+cyan = "#7FC4C0"
+blue = "#8AA9D6"
+magenta = "#C79BD0"
+brown = "#A88A72"
+
+bright_red = "#FF8496"
+bright_yellow = "#F0D79A"
+bright_green = "#B9D6A8"
+bright_cyan = "#A3DAD6"
+bright_blue = "#ADC5E8"
+bright_magenta = "#DDB9E4"
+
+cursor = "#DC143C"
+selection_foreground = "#F2F2F0"
+selection_background = "#4A1522"
+
+color0 = "#161616"
+color1 = "#F25C72"
+color2 = "#9DBF8A"
+color3 = "#E2C277"
+color4 = "#8AA9D6"
+color5 = "#C79BD0"
+color6 = "#7FC4C0"
+color7 = "#C9C9C5"
+color8 = "#8A8A87"
+color9 = "#FF8496"
+color10 = "#B9D6A8"
+color11 = "#F0D79A"
+color12 = "#ADC5E8"
+color13 = "#DDB9E4"
+color14 = "#A3DAD6"
+color15 = "#FFFFFF"
+
+hyprland_active_border = "rgb(DC143C)"
+hyprland_inactive_border = "rgba(2A2A2Acc)"

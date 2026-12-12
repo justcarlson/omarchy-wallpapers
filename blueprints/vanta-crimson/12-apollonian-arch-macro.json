@@ -1,0 +1,27 @@
+{
+  "name": "Vanta Crimson - Apollonian Arch Macro",
+  "palette": {
+    "colors": [
+      "#000000",
+      "#939393",
+      "#bfbfbf",
+      "#eeeeee",
+      "#7d7d7d",
+      "#a9a9a9",
+      "#d7d7d7",
+      "#d7d7d7",
+      "#686163",
+      "#a5a5a5",
+      "#d3d3d3",
+      "#f5f5f5",
+      "#8f8f8f",
+      "#bcbcbc",
+      "#eaeaea",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-apollonian-arch-macro.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "7e732eb2d3facd43359b84904803d80bec3dc0c32724a1323d608cbbe5c93f5a"
+}

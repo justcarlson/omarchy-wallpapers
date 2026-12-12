@@ -76,6 +76,12 @@ impl Row {
 
     pub fn title(&self) -> String {
         let mut words = self.slug();
+        // Strip a leading `NN-` ordering prefix.
+        if let [a, b, b'-', ..] = words.as_bytes() {
+            if a.is_ascii_digit() && b.is_ascii_digit() {
+                words = &words[3..];
+            }
+        }
         if let Some((prefix, _)) = ARTISTS.iter().find(|(p, _)| words.starts_with(p)) {
             words = &words[prefix.len()..];
         } else if let Some((owner, _, _)) = self.github() {
@@ -204,6 +210,76 @@ pub fn valid_name(name: &str) -> bool {
     !name.is_empty() && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
+pub const CUSTOM_HEADER: &str = "# theme\tsha256\tfile\tsource\n\
+# Generated from the curator's manifest. Edit upstream, then run `gallery sync`.\n";
+
+/// The files a bundled custom theme ships, in this order.
+pub const CUSTOM_FILES: [&str; 2] = ["colors.toml", "preview.png"];
+
+/// One file of a bundled custom theme, from `custom-themes.tsv`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CustomFile {
+    pub theme: String,
+    pub sha256: String,
+    pub file: String,
+    pub source: String,
+}
+
+impl CustomFile {
+    pub fn new(theme: &str, file: &str, sha256: String) -> Self {
+        CustomFile { theme: theme.into(), sha256, file: file.into(), source: format!("custom-themes/{theme}/{file}") }
+    }
+}
+
+pub fn parse_custom(text: &str) -> Result<Vec<CustomFile>> {
+    let mut files = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        if line.trim().is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let [theme, sha256, file, source] = line.split('\t').collect::<Vec<_>>()[..] else {
+            bail!("custom-themes.tsv line {}: want 4 tab-separated fields", index + 1);
+        };
+        files.push(CustomFile { theme: theme.into(), sha256: sha256.into(), file: file.into(), source: source.into() });
+    }
+    validate_custom(&files)?;
+    Ok(files)
+}
+
+/// A missing file means no bundled themes.
+pub fn read_custom(path: &Path) -> Result<Vec<CustomFile>> {
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    parse_custom(&std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?)
+}
+
+pub fn write_custom(path: &Path, files: &[CustomFile]) -> Result<()> {
+    let mut text = CUSTOM_HEADER.to_string();
+    for f in files {
+        text.push_str(&format!("{}\t{}\t{}\t{}\n", f.theme, f.sha256, f.file, f.source));
+    }
+    std::fs::write(path, text).with_context(|| format!("write {}", path.display()))
+}
+
+/// Names of the bundled themes.
+pub fn custom_themes(files: &[CustomFile]) -> std::collections::BTreeSet<String> {
+    files.iter().map(|f| f.theme.clone()).collect()
+}
+
+pub fn validate_custom(files: &[CustomFile]) -> Result<()> {
+    let mut seen = HashSet::new();
+    for f in files {
+        let at = format!("{}/{}", f.theme, f.file);
+        ensure!(valid_name(&f.theme), "{at}: theme must be lowercase letters, digits and dashes");
+        ensure!(f.sha256.len() == 64 && f.sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)), "{at}: bad SHA-256");
+        ensure!(CUSTOM_FILES.contains(&f.file.as_str()), "{at}: a custom theme ships colors.toml or preview.png");
+        ensure!(f.source == format!("custom-themes/{}/{}", f.theme, f.file), "{at}: source must be custom-themes/{}/{}", f.theme, f.file);
+        ensure!(seen.insert(at.clone()), "{at}: duplicate row");
+    }
+    Ok(())
+}
+
 /// Rows grouped by theme, in manifest order inside each theme.
 pub fn by_theme(rows: &[Row]) -> BTreeMap<&str, Vec<&Row>> {
     let mut map: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
@@ -250,6 +326,30 @@ mod tests {
         let r = row("curated-john-martin-dover.jpg", "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Dover.jpg/1920px-Dover.jpg");
         assert_eq!(r.credit().url, "https://commons.wikimedia.org/wiki/File:Dover.jpg");
         assert_eq!(r.credit().label, "John Martin, Wikimedia Commons");
+    }
+
+    #[test]
+    fn titles_drop_ordering_prefixes() {
+        let r = row("curated-01-gyroid-cavern-macro.png", "images/dither-gyroid-cavern-macro.png");
+        assert_eq!(r.title(), "Gyroid Cavern Macro");
+        assert_eq!(row("curated-2-x.png", "images/x.png").title(), "2 X");
+        assert_eq!(row("curated-007.png", "images/x.png").title(), "007");
+    }
+
+    #[test]
+    fn custom_manifest_round_trips_and_rejects_unsafe_rows() {
+        let sha = "b".repeat(64);
+        let good = format!("{CUSTOM_HEADER}ember\t{sha}\tcolors.toml\tcustom-themes/ember/colors.toml\n");
+        assert_eq!(parse_custom(&good).unwrap(), [CustomFile::new("ember", "colors.toml", sha.clone())]);
+        for bad in [
+            format!("Ember\t{sha}\tcolors.toml\tcustom-themes/Ember/colors.toml"),
+            format!("ember\t{}\tcolors.toml\tcustom-themes/ember/colors.toml", "B".repeat(64)),
+            format!("ember\t{sha}\tblueprint.json\tcustom-themes/ember/blueprint.json"),
+            format!("ember\t{sha}\tcolors.toml\tcustom-themes/other/colors.toml"),
+            format!("ember\t{sha}\tcolors.toml\tcustom-themes/ember/../colors.toml"),
+        ] {
+            assert!(parse_custom(&bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

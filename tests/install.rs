@@ -78,6 +78,24 @@ impl Fixture {
         child.wait_with_output().unwrap()
     }
 
+    /// Bundle a custom theme named `ember`, with its wallpapers `a` and `d`.
+    fn bundle_ember(&self, colors: &str) {
+        self.manifest(&[("gruvbox", "a"), ("gruvbox", "b"), ("nord", "c"), ("nord", "a"), ("ember", "a"), ("ember", "d")]);
+        let dir = self.dir.join("repo/custom-themes/ember");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("colors.toml"), colors).unwrap();
+        fs::write(dir.join("preview.png"), "png").unwrap();
+        let mut text = String::from("# theme\tsha256\tfile\tsource\n");
+        for (file, bytes) in [("colors.toml", colors), ("preview.png", "png")] {
+            text.push_str(&format!("ember\t{}\t{file}\tcustom-themes/ember/{file}\n", sha(bytes.as_bytes())));
+        }
+        fs::write(self.dir.join("repo/custom-themes.tsv"), text).unwrap();
+    }
+
+    fn theme_file(&self, name: &str) -> PathBuf {
+        self.home().join(".config/omarchy/themes/ember").join(name)
+    }
+
     fn installed(&self, theme: &str) -> Vec<String> {
         let mut names: Vec<String> = fs::read_dir(self.home().join(".config/omarchy/backgrounds").join(theme))
             .map(|d| d.map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect())
@@ -185,4 +203,85 @@ fn remove_deletes_only_what_it_installed() {
     assert_eq!(f.installed("gruvbox"), ["my-photo.jpg"]);
     assert!(f.installed("nord").is_empty());
     assert!(!f.home().join(".cache/omarchy-wallpapers").exists());
+}
+
+#[test]
+fn themes_flag_installs_bundled_themes_with_their_wallpapers() {
+    let f = Fixture::new("themes");
+    f.bundle_ember("accent = \"#dc143c\"\n");
+    let text = ok(&f.run(&["--themes"]));
+    assert!(text.contains("2 wallpapers ready across 1 theme"), "{text}");
+    assert!(text.contains("1 custom theme ready (2 new files)"), "{text}");
+    assert_eq!(fs::read_to_string(f.theme_file("colors.toml")).unwrap(), "accent = \"#dc143c\"\n");
+    assert_eq!(f.installed("ember"), ["curated-a.jpg", "curated-d.jpg"]);
+    assert!(f.installed("gruvbox").is_empty());
+    let state = fs::read_to_string(f.home().join(".local/state/omarchy-wallpapers/installed-themes")).unwrap();
+    assert_eq!(state, "ember/colors.toml\nember/preview.png\n");
+    assert!(ok(&f.run(&["--themes"])).contains("(0 new files)"));
+    ok(&f.run(&["--themes", "--check"]));
+    let list = ok(&f.run(&["--list"]));
+    assert!(list.contains("ember") && list.contains("bundled theme"), "{list}");
+    assert!(!list.lines().any(|l| l.starts_with("nord") && l.contains("bundled")), "{list}");
+}
+
+#[test]
+fn naming_a_bundled_theme_installs_it_piped_and_checks_it() {
+    let f = Fixture::new("themes-piped");
+    f.bundle_ember("accent = \"#dc143c\"\n");
+    ok(&f.run_piped(&["nord"]));
+    assert!(!f.theme_file("colors.toml").exists(), "a plain set installs no theme");
+    ok(&f.run_piped(&["ember"]));
+    assert!(f.theme_file("preview.png").exists());
+    assert_eq!(f.installed("ember"), ["curated-a.jpg", "curated-d.jpg"]);
+    ok(&f.run_piped(&["ember", "--check"]));
+    fs::write(f.theme_file("colors.toml"), "edited").unwrap();
+    let check = f.run_piped(&["ember", "--check"]);
+    assert!(!check.status.success() && String::from_utf8_lossy(&check.stdout).contains("Missing or changed"));
+    ok(&f.run_piped(&["--all"]));
+    assert_eq!(fs::read_to_string(f.theme_file("colors.toml")).unwrap(), "accent = \"#dc143c\"\n");
+}
+
+#[test]
+fn a_plain_run_updates_present_themes_and_keeps_your_own_files() {
+    let f = Fixture::new("themes-update");
+    f.bundle_ember("one\n");
+    ok(&f.run(&[]));
+    assert!(!f.theme_file("colors.toml").exists(), "a plain run does not add a theme you lack");
+    ok(&f.run(&["ember"]));
+    f.bundle_ember("two\n");
+    ok(&f.run(&[]));
+    assert_eq!(fs::read_to_string(f.theme_file("colors.toml")).unwrap(), "two\n");
+    // A file the script never installed stays put.
+    fs::remove_dir_all(f.home().join(".local/state")).unwrap();
+    fs::write(f.theme_file("colors.toml"), "mine").unwrap();
+    let text = ok(&f.run(&[]));
+    assert!(text.contains("Kept your own"), "{text}");
+    assert_eq!(fs::read_to_string(f.theme_file("colors.toml")).unwrap(), "mine");
+}
+
+#[test]
+fn a_bad_theme_checksum_stops_the_file_from_installing() {
+    let f = Fixture::new("themes-checksum");
+    f.bundle_ember("good\n");
+    fs::write(f.dir.join("repo/custom-themes/ember/colors.toml"), "tampered").unwrap();
+    let output = f.run(&["ember"]);
+    assert!(!output.status.success());
+    assert!(!f.theme_file("colors.toml").exists());
+    assert!(f.theme_file("preview.png").exists());
+}
+
+#[test]
+fn remove_takes_theme_files_but_not_yours() {
+    let f = Fixture::new("themes-remove");
+    f.bundle_ember("one\n");
+    ok(&f.run(&["--themes"]));
+    fs::write(f.theme_file("mine.txt"), "mine").unwrap();
+    let text = ok(&f.run(&["--remove"]));
+    assert!(text.contains("Removed 2 wallpapers, 2 theme files"), "{text}");
+    assert!(!f.theme_file("colors.toml").exists() && f.theme_file("mine.txt").exists());
+    fs::remove_file(f.theme_file("mine.txt")).unwrap();
+    ok(&f.run(&["--themes"]));
+    ok(&f.run(&["--remove"]));
+    assert!(!f.home().join(".config/omarchy/themes/ember").exists(), "the empty theme folder goes too");
+    assert!(!f.home().join(".local/state/omarchy-wallpapers/installed-themes").exists());
 }

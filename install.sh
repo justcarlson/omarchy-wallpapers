@@ -10,17 +10,21 @@ raw="${OMARCHY_WALLPAPERS_URL:-https://raw.githubusercontent.com/justcarlson/oma
 backgrounds="${OMARCHY_BACKGROUNDS:-$HOME/.config/omarchy/backgrounds}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/omarchy-wallpapers"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy-wallpapers/installed"
+themes_state="${state}-themes"
+themes_dir="$HOME/.config/omarchy/themes"
 
 usage() {
   cat <<'EOF'
-Usage: install.sh [theme...] [--all | --check | --list | --remove]
+Usage: install.sh [theme...] [--themes | --all | --check | --list | --remove]
 
   (no arguments)  Install the sets for the Omarchy themes you have
   theme...        Install only these sets, such as: gruvbox nord
-  --all           Install every set, even for themes you do not have
-  --check         Report missing or changed wallpapers; change nothing
+                  A bundled custom theme installs the theme and its wallpapers
+  --themes        Install every bundled custom theme and its wallpapers
+  --all           Install every set and bundled theme, even ones you do not have
+  --check         Report missing or changed files; change nothing
   --list          List the sets and how many wallpapers each has
-  --remove        Remove every wallpaper this script installed, and its cache
+  --remove        Remove every file this script installed, and its cache
 
 With curl, pass options after "bash -s --":
   curl -fsSL .../install.sh | bash -s -- gruvbox nord
@@ -40,11 +44,13 @@ fail() { printf '%serror:%s %s\n' "$red" "$reset" "$*" >&2; exit 1; }
 
 mode=install
 all=false
+with_themes=false
 requested=()
 for arg in "$@"; do
   case $arg in
     -h | --help) usage; exit 0 ;;
     --all) all=true ;;
+    --themes) with_themes=true ;;
     --check) mode=check ;;
     --list) mode=list ;;
     --remove) mode=remove ;;
@@ -74,8 +80,24 @@ if [[ $mode == remove ]]; then
     done <"$state"
     rm -f -- "$state"
   fi
+  removed_themes=0
+  if [[ -f $themes_state ]]; then
+    while IFS= read -r entry; do
+      [[ $entry =~ ^[a-z0-9-]+/(colors\.toml|preview\.png)$ ]] || continue
+      if [[ -f $themes_dir/$entry ]]; then
+        rm -f -- "${themes_dir:?}/$entry"
+        removed_themes=$((removed_themes + 1))
+      fi
+      rmdir --ignore-fail-on-non-empty -- "$(dirname "$themes_dir/$entry")" 2>/dev/null || true
+    done <"$themes_state"
+    rm -f -- "$themes_state"
+  fi
   rm -rf -- "${cache:?}"
-  say "Removed $removed wallpapers and the download cache."
+  if ((removed_themes)); then
+    say "Removed $removed wallpapers, $removed_themes theme files and the download cache."
+  else
+    say "Removed $removed wallpapers and the download cache."
+  fi
   exit 0
 fi
 
@@ -89,6 +111,29 @@ else
   manifest=$(download "$raw/wallpapers.tsv") ||
     fail "could not download the wallpaper list from $raw"
 fi
+
+# Bundled custom themes. Optional: a release without them has no such file.
+custom_manifest=""
+custom_loaded=false
+if [[ -n $source_dir ]]; then
+  if [[ -f $source_dir/custom-themes.tsv ]]; then
+    custom_manifest=$(<"$source_dir/custom-themes.tsv")
+    custom_loaded=true
+  fi
+elif custom_manifest=$(download "$raw/custom-themes.tsv" 2>/dev/null); then
+  custom_loaded=true
+fi
+
+declare -A bundled=() theme_files=()
+bundled_order=()
+while IFS=$'\t' read -r theme checksum file source _; do
+  [[ -z $theme || $theme == \#* ]] && continue
+  [[ $theme =~ ^[a-z0-9-]+$ && $checksum =~ ^[0-9a-f]{64}$ && $file =~ ^(colors\.toml|preview\.png)$ && $source == "custom-themes/$theme/$file" ]] ||
+    fail "bad row in custom-themes.tsv: $theme/$file"
+  [[ -n ${bundled[$theme]:-} ]] || bundled_order+=("$theme")
+  bundled[$theme]=1
+  theme_files[$theme]+="$file"$'\t'"$checksum"$'\t'"$source"$'\n'
+done <<<"$custom_manifest"
 
 declare -A count=()
 order=()
@@ -114,22 +159,42 @@ done
 
 if [[ $mode == list ]]; then
   for theme in "${order[@]}"; do
-    printf '%-18s %3s wallpapers  %s\n' "$theme" "${count[$theme]}" "${have[$theme]:+${dim}installed theme${reset}}"
+    tags=""
+    [[ -z ${bundled[$theme]:-} ]] || tags="bundled theme"
+    [[ -z ${have[$theme]:-} ]] || tags="${tags:+$tags, }installed theme"
+    printf '%-18s %3s wallpapers  %s\n' "$theme" "${count[$theme]}" "${tags:+$dim$tags$reset}"
   done
   exit 0
 fi
 
-declare -A selected=()
+declare -A selected=() theme_selected=()
+auto_themes=false
+if $with_themes && ((${#bundled_order[@]} == 0)); then
+  fail "this release has no bundled custom themes"
+fi
 if ((${#requested[@]})); then
   for theme in "${requested[@]}"; do
     [[ -n ${count[$theme]:-} ]] || fail "no set named '$theme'. See: install.sh --list"
     selected[$theme]=1
+    [[ -z ${bundled[$theme]:-} ]] || theme_selected[$theme]=1
   done
-else
+elif ! $with_themes; then
   for theme in "${order[@]}"; do
     if $all || [[ -n ${have[$theme]:-} ]]; then
       selected[$theme]=1
     fi
+  done
+fi
+if $all || $with_themes; then
+  for theme in "${bundled_order[@]}"; do
+    theme_selected[$theme]=1
+    [[ -z ${count[$theme]:-} ]] || selected[$theme]=1
+  done
+elif ((${#requested[@]} == 0)); then
+  # A plain run keeps the bundled themes you already have up to date.
+  auto_themes=true
+  for theme in "${bundled_order[@]}"; do
+    [[ ! -d $themes_dir/$theme ]] || theme_selected[$theme]=1
   done
 fi
 ((${#selected[@]})) || fail "found no Omarchy themes. Name a set, or use --all"
@@ -199,6 +264,70 @@ while IFS=$'\t' read -r theme checksum file source _; do
 done <<<"$manifest"
 [[ -t 1 && $mode == install ]] && printf '\r\e[2K'
 
+# Bundled custom themes: colors.toml and preview.png in the user's themes folder.
+declare -A tracked=() managed=()
+if [[ -f $themes_state ]]; then
+  while IFS= read -r entry; do
+    [[ -z $entry ]] || tracked[$entry]=1
+  done <"$themes_state"
+fi
+theme_total=0 theme_added=0
+for theme in "${bundled_order[@]}"; do
+  [[ -n ${theme_selected[$theme]:-} ]] || continue
+  while IFS=$'\t' read -r file checksum source; do
+    [[ -n $file ]] || continue
+    theme_total=$((theme_total + 1))
+    target="$themes_dir/$theme/$file"
+    if matches "$target" "$checksum"; then
+      [[ -z ${tracked[$theme/$file]:-} ]] || managed[$theme/$file]=1
+      continue
+    fi
+    if [[ $mode == check ]]; then
+      say "Missing or changed: $target"
+      problems=$((problems + 1))
+      continue
+    fi
+    if $auto_themes && [[ -f $target && -z ${tracked[$theme/$file]:-} ]]; then
+      say "Kept your own $target"
+      continue
+    fi
+    if ! fetch "$source" "$checksum"; then
+      say "${red}skipped${reset} $theme/$file: download failed" >&2
+      problems=$((problems + 1))
+      continue
+    fi
+    mkdir -p "$themes_dir/$theme"
+    temporary=$(mktemp "$themes_dir/$theme/.install.XXXXXX")
+    cp -- "$cache/$checksum" "$temporary"
+    chmod 0644 "$temporary"
+    mv -f -- "$temporary" "$target"
+    temporary=""
+    managed[$theme/$file]=1
+    theme_added=$((theme_added + 1))
+  done <<<"${theme_files[$theme]}"
+done
+
+theme_kept=()
+for entry in "${!tracked[@]}"; do
+  theme=${entry%%/*}
+  if [[ -n ${managed[$entry]:-} ]]; then
+    continue
+  elif $custom_loaded && [[ -z ${bundled[$theme]:-} ]]; then
+    if [[ -f $themes_dir/$entry ]]; then
+      if [[ $mode == check ]]; then
+        say "Dropped from the collection: $themes_dir/$entry"
+        problems=$((problems + 1))
+        theme_kept+=("$entry")
+      else
+        rm -f -- "${themes_dir:?}/$entry"
+        rmdir --ignore-fail-on-non-empty -- "$themes_dir/$theme" 2>/dev/null || true
+      fi
+    fi
+  else
+    theme_kept+=("$entry")
+  fi
+done
+
 # Remove files this script installed earlier that the list has since dropped.
 kept=()
 if [[ -f $state ]]; then
@@ -227,6 +356,11 @@ if [[ $mode == install ]]; then
   mkdir -p "$(dirname "$state")"
   { printf '%s\n' "${kept[@]}"; printf '%s\n' "${!wanted[@]}"; } | grep -v '^$' | sort -u >"$state.tmp"
   mv -f -- "$state.tmp" "$state"
+  if ((${#managed[@]} + ${#theme_kept[@]})) || [[ -f $themes_state ]]; then
+    mkdir -p "$(dirname "$themes_state")"
+    { printf '%s\n' "${theme_kept[@]}" "${!managed[@]}"; } | { grep -v '^$' || true; } | sort -u >"$themes_state.tmp"
+    mv -f -- "$themes_state.tmp" "$themes_state"
+  fi
   if command -v omarchy-menu-images >/dev/null; then
     for theme in "${!selected[@]}"; do
       omarchy-menu-images --cache-only "$backgrounds/$theme" >/dev/null 2>&1 || true
@@ -241,9 +375,18 @@ fi
 
 themes="${#selected[@]} themes"
 ((${#selected[@]} == 1)) && themes="1 theme"
+theme_note=""
+if ((theme_total)); then
+  theme_note=" and $theme_total theme files"
+fi
 if [[ $mode == check ]]; then
-  say "${green}All $total wallpapers across $themes are in place.${reset}"
+  say "${green}All $total wallpapers${theme_note} across $themes are in place.${reset}"
 else
   say "${green}${bold}$total wallpapers ready across $themes${reset} ${dim}($added new)${reset}"
+  if ((theme_total)); then
+    custom_word="custom themes"
+    ((${#theme_selected[@]} == 1)) && custom_word="custom theme"
+    say "${green}${bold}${#theme_selected[@]} $custom_word ready${reset} ${dim}($theme_added new files)${reset}"
+  fi
   say "Press ${bold}Super + Ctrl + Space${reset} to pick a background for the current theme."
 fi

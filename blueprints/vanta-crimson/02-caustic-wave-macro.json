@@ -1,0 +1,27 @@
+{
+  "name": "Vanta Crimson - Caustic Wave Macro",
+  "palette": {
+    "colors": [
+      "#090909",
+      "#969696",
+      "#c3c3c3",
+      "#f2f2f2",
+      "#808080",
+      "#acacac",
+      "#dadada",
+      "#d7d7d7",
+      "#62605a",
+      "#a8a8a8",
+      "#d6d6d6",
+      "#f5f5f5",
+      "#929292",
+      "#bfbfbf",
+      "#eeeeee",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-caustic-wave-macro.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "8ae2d9b900b404fcb43fa8f532c912b8921c573ffcdab381874485ae2ad61dcc"
+}

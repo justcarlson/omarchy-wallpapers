@@ -1,0 +1,27 @@
+{
+  "name": "Charcoal Signal - Attractor Canyon Macro",
+  "palette": {
+    "colors": [
+      "#010101",
+      "#939393",
+      "#bfbfbf",
+      "#eeeeee",
+      "#7d7d7d",
+      "#a9a9a9",
+      "#d7d7d7",
+      "#d7d7d7",
+      "#5c5a54",
+      "#a5a5a5",
+      "#d3d3d3",
+      "#f5f5f5",
+      "#8f8f8f",
+      "#bcbcbc",
+      "#eaeaea",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-attractor-canyon-macro.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "830e1c63cfe66fc821c5ab38fd13375106ca8068d9f679b7566319b947ed15d1"
+}

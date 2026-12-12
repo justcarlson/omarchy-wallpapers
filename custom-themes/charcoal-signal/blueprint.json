@@ -1,0 +1,35 @@
+{
+  "name": "Charcoal Signal",
+  "palette": {
+    "colors": [
+      "#161616",
+      "#f25c72",
+      "#9dbf8a",
+      "#e2c277",
+      "#8aa9d6",
+      "#c79bd0",
+      "#7fc4c0",
+      "#c9c9c5",
+      "#8a8a87",
+      "#ff8496",
+      "#b9d6a8",
+      "#f0d79a",
+      "#adc5e8",
+      "#ddb9e4",
+      "#a3dad6",
+      "#ffffff"
+    ],
+    "extendedColors": {
+      "accent": "#dc143c",
+      "background": "#161616",
+      "cursor": "#dc143c",
+      "foreground": "#f2f2f0",
+      "selection_background": "#4a1522",
+      "selection_foreground": "#f2f2f0"
+    },
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-gyroid-cavern-macro.png",
+    "lightMode": false,
+    "mode": "dark"
+  },
+  "timestamp": 0
+}

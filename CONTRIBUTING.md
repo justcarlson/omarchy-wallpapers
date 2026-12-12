@@ -35,8 +35,8 @@ touches your own `~/.config/omarchy`.
 
 | Command | What it does |
 | --- | --- |
-| `gallery sync <dir>` | Copy a curator's `themes.tsv` and `images/` into `wallpapers.tsv` and `images/` |
-| `gallery build` | Download originals, extract Aether palettes, draw previews and mosaics, then render |
+| `gallery sync <dir>` | Copy a curator's `themes.tsv`, `images/` and `custom-themes/` into `wallpapers.tsv`, `images/`, `custom-themes/` and `custom-themes.tsv` |
+| `gallery build` | Download originals, extract Aether palettes, draw previews and mosaics (and each bundled theme's desktop preview and blueprint), then render |
 | `gallery render` | Rebuild `README.md`, `themes/*.md` and `docs/index.html` from the committed data |
 | `gallery check` | Fail if any of the above is stale or missing; CI runs this |
 

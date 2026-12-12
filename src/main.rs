@@ -8,7 +8,7 @@ mod render;
 
 use anyhow::{Context, Result, bail, ensure};
 use manifest::Row;
-use model::{blueprint_path, preview_path, read_blueprint};
+use model::{ThemeBlueprint, blueprint_path, preview_path, read_blueprint, theme_blueprint_path, theme_preview_path};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -17,9 +17,10 @@ const USAGE: &str = "\
 Usage: gallery <command>
 
   sync <dir> [--cache <dir>]...
-                    Copy a curator's manifest (themes.tsv, optional dracula.tsv, images/) into this repository
+                    Copy a curator's manifest (themes.tsv, optional dracula.tsv, images/, optional custom-themes/) into this repository
   build [--force] [--cache <dir>]...
                     Fetch originals, extract Aether palettes, draw previews and mosaics, then render
+                    Also draws each bundled custom theme's desktop preview and Aether blueprint
   render            Rebuild README.md, themes/*.md and docs/index.html from the committed data
   check             Verify the manifest, blueprints, previews and pages agree (CI runs this)
 ";
@@ -127,23 +128,68 @@ fn sync(root: &Path, from: &Path, caches: &[PathBuf]) -> Result<()> {
         }
     }
 
+    let custom = sync_custom_themes(root, from, &rows)?;
+
     let before = manifest::read(&root.join("wallpapers.tsv")).unwrap_or_default();
     let key = |r: &Row| format!("{}/{}/{}", r.theme, r.file, r.sha256);
     let old: BTreeSet<String> = before.iter().map(key).collect();
     let new: BTreeSet<String> = rows.iter().map(key).collect();
     manifest::write(&root.join("wallpapers.tsv"), &rows)?;
     eprintln!(
-        "Synced {} wallpapers: {} added or changed, {} removed. Next: gallery build",
+        "Synced {} wallpapers and {} custom themes: {} added or changed, {} removed. Next: gallery build",
         rows.len(),
+        custom,
         new.difference(&old).count(),
         old.difference(&new).count()
     );
     Ok(())
 }
 
+/// Copy `<from>/custom-themes/<name>/{colors.toml,preview.png}` into this
+/// repository, drop themes the curator removed, and write `custom-themes.tsv`.
+/// Returns the number of bundled themes.
+fn sync_custom_themes(root: &Path, from: &Path, rows: &[Row]) -> Result<usize> {
+    let mut files = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(from.join("custom-themes")) {
+        let mut names = entries.map(|e| Ok(e?.file_name().to_string_lossy().into_owned())).collect::<Result<Vec<_>>>()?;
+        names.sort();
+        for name in names {
+            ensure!(manifest::valid_name(&name), "custom-themes/{name}: theme must be lowercase letters, digits and dashes");
+            ensure!(rows.iter().any(|r| r.theme == name), "custom-themes/{name}: the theme has no wallpapers in themes.tsv");
+            std::fs::create_dir_all(root.join("custom-themes").join(&name))?;
+            for file in manifest::CUSTOM_FILES {
+                let to = root.join("custom-themes").join(&name).join(file);
+                std::fs::copy(from.join("custom-themes").join(&name).join(file), &to).with_context(|| format!("copy custom-themes/{name}/{file}"))?;
+                files.push(manifest::CustomFile::new(&name, file, sha256(&to)?));
+            }
+        }
+    }
+    manifest::validate_custom(&files)?;
+    let wanted = manifest::custom_themes(&files);
+    if let Ok(entries) = std::fs::read_dir(root.join("custom-themes")) {
+        for entry in entries {
+            let path = entry?.path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if !wanted.contains(&name) {
+                if path.is_dir() { std::fs::remove_dir_all(&path)? } else { std::fs::remove_file(&path)? }
+                eprintln!("removed custom-themes/{name}");
+            }
+        }
+    }
+    manifest::write_custom(&root.join("custom-themes.tsv"), &files)?;
+    Ok(wanted.len())
+}
+
 /// Generated files that the manifest no longer names.
-fn orphans(root: &Path, rows: &[Row]) -> Result<Vec<PathBuf>> {
+fn orphans(root: &Path, rows: &[Row], custom: &BTreeSet<String>) -> Result<Vec<PathBuf>> {
     let mut wanted: BTreeSet<PathBuf> = BTreeSet::new();
+    for theme in custom {
+        wanted.insert(theme_preview_path(theme));
+        wanted.insert(theme_blueprint_path(theme));
+        for file in manifest::CUSTOM_FILES {
+            wanted.insert(format!("custom-themes/{theme}/{file}").into());
+        }
+    }
     for r in rows {
         wanted.insert(blueprint_path(r));
         wanted.insert(preview_path(r));
@@ -153,7 +199,7 @@ fn orphans(root: &Path, rows: &[Row]) -> Result<Vec<PathBuf>> {
         wanted.insert(format!("themes/{theme}.md").into());
     }
     let mut found = Vec::new();
-    for dir in ["blueprints", "docs/previews", "docs/mosaics", "themes"] {
+    for dir in ["blueprints", "docs/previews", "docs/mosaics", "docs/themes", "themes", "custom-themes"] {
         walk(root, &root.join(dir), &mut found)?;
     }
     Ok(found.into_iter().filter(|p| !wanted.contains(p)).collect())
@@ -174,7 +220,8 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) -> Result<()> {
 
 fn prune(root: &Path) -> Result<()> {
     let rows = manifest::read(&root.join("wallpapers.tsv"))?;
-    for path in orphans(root, &rows)? {
+    let custom = manifest::custom_themes(&manifest::read_custom(&root.join("custom-themes.tsv"))?);
+    for path in orphans(root, &rows, &custom)? {
         std::fs::remove_file(root.join(&path))?;
         eprintln!("removed {}", path.display());
     }
@@ -192,6 +239,52 @@ fn write_outputs(root: &Path) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Bundled themes: files match `custom-themes.tsv`, the blueprint is current
+/// and safe to publish, and the desktop preview exists.
+fn check_custom_themes(root: &Path, inputs: &render::Inputs, files: &[manifest::CustomFile], custom: &BTreeSet<String>, problems: &mut Vec<String>) {
+    for f in files {
+        if sha256(&root.join(&f.source)).ok().as_deref() != Some(f.sha256.as_str()) {
+            problems.push(format!("{}: missing or does not match its SHA-256 in custom-themes.tsv", f.source));
+        }
+    }
+    for (name, theme) in &inputs.themes {
+        if theme.custom != custom.contains(name) {
+            problems.push(format!("{name}: themes.json custom flag disagrees with custom-themes.tsv; run gallery build"));
+        }
+    }
+    for name in custom {
+        let Some(theme) = inputs.themes.get(name) else {
+            problems.push(format!("{name}: bundled theme has no wallpapers in wallpapers.tsv"));
+            continue;
+        };
+        if !root.join(theme_preview_path(name)).exists() {
+            problems.push(format!("{name}: no desktop preview; run gallery build"));
+        }
+        let path = root.join(theme_blueprint_path(name));
+        let Some(blueprint) = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<ThemeBlueprint>(&t).ok()) else {
+            problems.push(format!("{name}: no readable theme blueprint; run gallery build"));
+            continue;
+        };
+        let palette = &blueprint.palette;
+        let hex = |c: &String| c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+        if palette.colors.len() != 16 || !palette.colors.iter().chain(palette.extended_colors.values()).all(hex) {
+            problems.push(format!("{name}: theme blueprint needs 16 lowercase #rrggbb colours and valid extended colours"));
+        }
+        if !palette.wallpaper_url.starts_with("https://") {
+            problems.push(format!("{name}: theme blueprint wallpaperUrl must be an HTTPS URL"));
+        }
+        if palette.mode != theme.mode || palette.light_mode != theme.light() {
+            problems.push(format!("{name}: theme blueprint mode does not match the theme"));
+        }
+        let first = inputs.rows.iter().find(|r| &r.theme == name);
+        if first.map(|r| build::theme_blueprint(root, name, theme, r)).and_then(Result::ok).map(|b| (b.palette.colors, b.palette.extended_colors, b.palette.wallpaper_url))
+            != Some((palette.colors.clone(), palette.extended_colors.clone(), palette.wallpaper_url.clone()))
+        {
+            problems.push(format!("{name}: theme blueprint is stale; run gallery build"));
+        }
+    }
 }
 
 fn check(root: &Path) -> Result<()> {
@@ -222,7 +315,10 @@ fn check(root: &Path) -> Result<()> {
             problems.push(format!("{theme}: no mosaic; run gallery build"));
         }
     }
-    for path in orphans(root, &inputs.rows)? {
+    let custom_files = manifest::read_custom(&root.join("custom-themes.tsv"))?;
+    let custom = manifest::custom_themes(&custom_files);
+    check_custom_themes(root, &inputs, &custom_files, &custom, &mut problems);
+    for path in orphans(root, &inputs.rows, &custom)? {
         problems.push(format!("{}: not in the manifest", path.display()));
     }
     for (path, text) in render::outputs(root, &inputs)? {
@@ -236,6 +332,11 @@ fn check(root: &Path) -> Result<()> {
         }
         bail!("{} problems", problems.len());
     }
-    println!("{} wallpapers across {} themes check out.", inputs.rows.len(), manifest::by_theme(&inputs.rows).len());
+    println!(
+        "{} wallpapers across {} themes ({} bundled) check out.",
+        inputs.rows.len(),
+        manifest::by_theme(&inputs.rows).len(),
+        custom.len()
+    );
     Ok(())
 }

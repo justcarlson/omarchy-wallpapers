@@ -1,0 +1,35 @@
+{
+  "name": "Obsidian Ember",
+  "palette": {
+    "colors": [
+      "#0d0d0f",
+      "#ee5d74",
+      "#a3b899",
+      "#d9b872",
+      "#8fa3c4",
+      "#bf9bb8",
+      "#86b8b4",
+      "#c8c3b9",
+      "#8c8c93",
+      "#fb8395",
+      "#bdcfb4",
+      "#eacf96",
+      "#afc0db",
+      "#d6b8d0",
+      "#a6d0cc",
+      "#fffbf2"
+    ],
+    "extendedColors": {
+      "accent": "#e11d48",
+      "background": "#0d0d0f",
+      "cursor": "#e11d48",
+      "foreground": "#f0ece4",
+      "selection_background": "#3d1220",
+      "selection_foreground": "#f0ece4"
+    },
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-turing-labyrinth-macro.png",
+    "lightMode": false,
+    "mode": "dark"
+  },
+  "timestamp": 0
+}
