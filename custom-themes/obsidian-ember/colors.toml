@@ -1,0 +1,57 @@
+# Obsidian Ember -- justcarlsondev. deep broadcast-studio dark for long night streams.
+# Omarchy v4 semantic palette + Aether ANSI keys. Designer: Claude Fable 5.2.
+mode = "dark"
+
+accent = "#E11D48"
+selection = "#3D1220"
+muted = "#8C8C93"
+
+background = "#0D0D0F"
+dark_background = "#09090B"
+darker_background = "#060607"
+lighter_background = "#1F1F25"
+
+foreground = "#F0ECE4"
+dark_foreground = "#A39E94"
+light_foreground = "#F6F3EC"
+bright_foreground = "#FFFBF2"
+
+red = "#EE5D74"
+yellow = "#D9B872"
+orange = "#E0975A"
+green = "#A3B899"
+cyan = "#86B8B4"
+blue = "#8FA3C4"
+magenta = "#BF9BB8"
+brown = "#9C8067"
+
+bright_red = "#FB8395"
+bright_yellow = "#EACF96"
+bright_green = "#BDCFB4"
+bright_cyan = "#A6D0CC"
+bright_blue = "#AFC0DB"
+bright_magenta = "#D6B8D0"
+
+cursor = "#E11D48"
+selection_foreground = "#F0ECE4"
+selection_background = "#3D1220"
+
+color0 = "#0D0D0F"
+color1 = "#EE5D74"
+color2 = "#A3B899"
+color3 = "#D9B872"
+color4 = "#8FA3C4"
+color5 = "#BF9BB8"
+color6 = "#86B8B4"
+color7 = "#C8C3B9"
+color8 = "#8C8C93"
+color9 = "#FB8395"
+color10 = "#BDCFB4"
+color11 = "#EACF96"
+color12 = "#AFC0DB"
+color13 = "#D6B8D0"
+color14 = "#A6D0CC"
+color15 = "#FFFBF2"
+
+hyprland_active_border = "rgb(E11D48)"
+hyprland_inactive_border = "rgba(1F1F25cc)"

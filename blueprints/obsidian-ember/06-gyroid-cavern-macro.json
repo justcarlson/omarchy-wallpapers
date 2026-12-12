@@ -1,0 +1,27 @@
+{
+  "name": "Obsidian Ember - Gyroid Cavern Macro",
+  "palette": {
+    "colors": [
+      "#090909",
+      "#969696",
+      "#c3c3c3",
+      "#f2f2f2",
+      "#808080",
+      "#acacac",
+      "#dadada",
+      "#d7d7d7",
+      "#62605a",
+      "#a8a8a8",
+      "#d6d6d6",
+      "#f5f5f5",
+      "#929292",
+      "#bfbfbf",
+      "#eeeeee",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-gyroid-cavern-macro.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "28063060871de8cd90e265d0e61b5d342f2fa0343040939c94880ea05c904e0d"
+}

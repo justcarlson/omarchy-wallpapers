@@ -1,0 +1,8 @@
+# theme	sha256	file	source
+# Generated from the curator's manifest. Edit upstream, then run `gallery sync`.
+charcoal-signal	c095414f407daa0275dcbfafe77e29cab10cd82abe780c81dad16ff458720555	colors.toml	custom-themes/charcoal-signal/colors.toml
+charcoal-signal	899e83ffcc43f3d8e2e1ecb5ffad05dd50193a3a8b6513bbdc9def836d955b65	preview.png	custom-themes/charcoal-signal/preview.png
+obsidian-ember	d9b6451d802b44e6e4bfab7bcd67678b881144e7c9c5b9242054a76576478c41	colors.toml	custom-themes/obsidian-ember/colors.toml
+obsidian-ember	17c661ef0a3ba4aa858ce1ed9dd6191c51c6de76d6ec3a74bdfe27a9c60c86e0	preview.png	custom-themes/obsidian-ember/preview.png
+vanta-crimson	27560bc880330ddbbaac65c3031b52ce5121375482413fce33a4e7ee56125319	colors.toml	custom-themes/vanta-crimson/colors.toml
+vanta-crimson	93b1429b8821af6dd5086d99205a7067a8c9fe872f3fa5873bd5a44ce9dc3cda	preview.png	custom-themes/vanta-crimson/preview.png

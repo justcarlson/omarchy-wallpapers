@@ -1,0 +1,27 @@
+{
+  "name": "Vanta Crimson - Julia Equipotential",
+  "palette": {
+    "colors": [
+      "#050505",
+      "#939393",
+      "#bfbfbf",
+      "#eeeeee",
+      "#7d7d7d",
+      "#a9a9a9",
+      "#d7d7d7",
+      "#d7d7d7",
+      "#6a6761",
+      "#a5a5a5",
+      "#d3d3d3",
+      "#f5f5f5",
+      "#8f8f8f",
+      "#bcbcbc",
+      "#eaeaea",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-julia-equipotential.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "088124728a154eb645515a1909884bf319206d93f5f2c50ba776b07ae086e7b2"
+}

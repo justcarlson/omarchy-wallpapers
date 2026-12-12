@@ -1,0 +1,27 @@
+{
+  "name": "Obsidian Ember - Torus Crease Macro",
+  "palette": {
+    "colors": [
+      "#040404",
+      "#939393",
+      "#bfbfbf",
+      "#eeeeee",
+      "#7d7d7d",
+      "#a9a9a9",
+      "#d7d7d7",
+      "#d7d7d7",
+      "#67655f",
+      "#a5a5a5",
+      "#d3d3d3",
+      "#f5f5f5",
+      "#8f8f8f",
+      "#bcbcbc",
+      "#eaeaea",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-torus-crease-macro.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "4c2ccbfecbc85eb94a73174a11b2f9d9101d71a3fccb09286dc647d81cde47c8"
+}

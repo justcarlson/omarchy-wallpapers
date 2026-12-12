@@ -1,0 +1,27 @@
+{
+  "name": "Vanta Crimson - Schwarz P Tunnel Macro",
+  "palette": {
+    "colors": [
+      "#010101",
+      "#939393",
+      "#bfbfbf",
+      "#eeeeee",
+      "#7d7d7d",
+      "#a9a9a9",
+      "#d7d7d7",
+      "#d7d7d7",
+      "#5c5a54",
+      "#a5a5a5",
+      "#d3d3d3",
+      "#f5f5f5",
+      "#8f8f8f",
+      "#bcbcbc",
+      "#eaeaea",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-schwarz-p-tunnel-macro.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "9b6a1e22b49f09d523719334a2be28b93a3c7efc304a6b338dc655acef39ba03"
+}

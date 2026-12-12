@@ -1,0 +1,27 @@
+{
+  "name": "Vanta Crimson - Clifford Attractor",
+  "palette": {
+    "colors": [
+      "#060606",
+      "#939393",
+      "#bfbfbf",
+      "#eeeeee",
+      "#7d7d7d",
+      "#a9a9a9",
+      "#d7d7d7",
+      "#d7d7d7",
+      "#6c6963",
+      "#a5a5a5",
+      "#d3d3d3",
+      "#f5f5f5",
+      "#8f8f8f",
+      "#bcbcbc",
+      "#eaeaea",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-clifford-attractor.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "0f579c6d60eec1cd631de18a9fe4d42f6f969d74efe48180911a17268641a93a"
+}

@@ -1,0 +1,27 @@
+{
+  "name": "Charcoal Signal - Curl Flow Lattice",
+  "palette": {
+    "colors": [
+      "#090909",
+      "#969696",
+      "#c3c3c3",
+      "#f2f2f2",
+      "#808080",
+      "#acacac",
+      "#dadada",
+      "#d7d7d7",
+      "#62605a",
+      "#a8a8a8",
+      "#d6d6d6",
+      "#f5f5f5",
+      "#929292",
+      "#bfbfbf",
+      "#eeeeee",
+      "#fcfcfc"
+    ],
+    "wallpaperUrl": "https://raw.githubusercontent.com/justcarlson/omarchy-wallpapers/main/images/dither-curl-flow-lattice.png",
+    "mode": "dark"
+  },
+  "timestamp": 0,
+  "wallpaperSha256": "afb9fbf94aa86e5de72f05d56093956d1155760f8ad795b247b398c59cb27bfc"
+}
