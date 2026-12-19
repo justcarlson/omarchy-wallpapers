@@ -77,10 +77,11 @@ impl Row {
     pub fn title(&self) -> String {
         let mut words = self.slug();
         // Strip a leading `NN-` ordering prefix.
-        if let [a, b, b'-', ..] = words.as_bytes() {
-            if a.is_ascii_digit() && b.is_ascii_digit() {
-                words = &words[3..];
-            }
+        if let [a, b, b'-', ..] = words.as_bytes()
+            && a.is_ascii_digit()
+            && b.is_ascii_digit()
+        {
+            words = &words[3..];
         }
         if let Some((prefix, _)) = ARTISTS.iter().find(|(p, _)| words.starts_with(p)) {
             words = &words[prefix.len()..];

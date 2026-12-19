@@ -1,5 +1,5 @@
 use crate::manifest::Row;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -77,8 +77,40 @@ pub fn blueprint_path(row: &Row) -> PathBuf {
     PathBuf::from(format!("blueprints/{}/{}.json", row.theme, row.slug()))
 }
 
+pub fn preview_id(sha256: &str) -> &str {
+    sha256.get(..12).unwrap_or(sha256)
+}
+
 pub fn preview_path(row: &Row) -> PathBuf {
-    PathBuf::from(format!("docs/previews/{}/{}.jpg", row.theme, row.slug()))
+    PathBuf::from(format!("docs/p/{}.jpg", preview_id(&row.sha256)))
+}
+
+pub fn cover_path(theme: &str) -> PathBuf {
+    PathBuf::from(format!("docs/covers/{theme}.jpg"))
+}
+
+pub fn theme_page_path(theme: &str) -> PathBuf {
+    PathBuf::from(format!("docs/t/{theme}/index.html"))
+}
+
+/// Fail if two different wallpapers ever share the same 12-hex preview prefix.
+pub fn check_preview_collisions(rows: &[Row]) -> Result<()> {
+    let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
+    for row in rows {
+        let id = preview_id(&row.sha256);
+        if let Some(&prev) = seen.get(id) {
+            ensure!(prev == row.sha256, "preview id collision for {id}: {prev} and {}", row.sha256);
+        } else {
+            seen.insert(id, &row.sha256);
+        }
+    }
+    Ok(())
+}
+
+pub fn read_theme_blueprint(root: &Path, theme: &str) -> Result<ThemeBlueprint> {
+    let path = root.join(theme_blueprint_path(theme));
+    let text = std::fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
+    serde_json::from_str(&text).with_context(|| format!("parse {}", path.display()))
 }
 
 pub fn read_blueprint(root: &Path, row: &Row) -> Result<Blueprint> {

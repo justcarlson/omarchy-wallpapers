@@ -5,10 +5,14 @@ mod build;
 mod manifest;
 mod model;
 mod render;
+mod site;
 
 use anyhow::{Context, Result, bail, ensure};
 use manifest::Row;
-use model::{ThemeBlueprint, blueprint_path, preview_path, read_blueprint, theme_blueprint_path, theme_preview_path};
+use model::{
+    ThemeBlueprint, blueprint_path, check_preview_collisions, cover_path, preview_path, read_blueprint, theme_blueprint_path, theme_page_path,
+    theme_preview_path,
+};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -21,7 +25,7 @@ Usage: gallery <command>
   build [--force] [--cache <dir>]...
                     Fetch originals, extract Aether palettes, draw previews and mosaics, then render
                     Also draws each bundled custom theme's desktop preview and Aether blueprint
-  render            Rebuild README.md, themes/*.md and docs/index.html from the committed data
+  render            Rebuild README.md, themes/*.md and the docs/ site from the committed data
   check             Verify the manifest, blueprints, previews and pages agree (CI runs this)
 ";
 
@@ -196,10 +200,12 @@ fn orphans(root: &Path, rows: &[Row], custom: &BTreeSet<String>) -> Result<Vec<P
     }
     for theme in manifest::by_theme(rows).keys() {
         wanted.insert(format!("docs/mosaics/{theme}.jpg").into());
+        wanted.insert(cover_path(theme));
+        wanted.insert(theme_page_path(theme));
         wanted.insert(format!("themes/{theme}.md").into());
     }
     let mut found = Vec::new();
-    for dir in ["blueprints", "docs/previews", "docs/mosaics", "docs/themes", "themes", "custom-themes"] {
+    for dir in ["blueprints", "docs/previews", "docs/p", "docs/covers", "docs/mosaics", "docs/themes", "docs/t", "themes", "custom-themes"] {
         walk(root, &root.join(dir), &mut found)?;
     }
     Ok(found.into_iter().filter(|p| !wanted.contains(p)).collect())
@@ -224,6 +230,23 @@ fn prune(root: &Path) -> Result<()> {
     for path in orphans(root, &rows, &custom)? {
         std::fs::remove_file(root.join(&path))?;
         eprintln!("removed {}", path.display());
+    }
+    for dir in ["docs/previews", "docs/t"] {
+        remove_empty_dirs(&root.join(dir))?;
+    }
+    Ok(())
+}
+
+fn remove_empty_dirs(dir: &Path) -> Result<()> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Ok(()) };
+    for entry in entries {
+        let path = entry?.path();
+        if path.is_dir() {
+            remove_empty_dirs(&path)?;
+        }
+    }
+    if std::fs::read_dir(dir)?.next().is_none() {
+        std::fs::remove_dir(dir)?;
     }
     Ok(())
 }
@@ -290,6 +313,9 @@ fn check_custom_themes(root: &Path, inputs: &render::Inputs, files: &[manifest::
 fn check(root: &Path) -> Result<()> {
     let inputs = render::load(root)?;
     let mut problems = Vec::new();
+    if let Err(err) = check_preview_collisions(&inputs.rows) {
+        problems.push(err.to_string());
+    }
     for r in &inputs.rows {
         let at = format!("{}/{}", r.theme, r.file);
         if r.local() && sha256(&root.join(&r.source)).ok().as_deref() != Some(r.sha256.as_str()) {
@@ -313,6 +339,9 @@ fn check(root: &Path) -> Result<()> {
     for theme in manifest::by_theme(&inputs.rows).keys() {
         if !root.join(format!("docs/mosaics/{theme}.jpg")).exists() {
             problems.push(format!("{theme}: no mosaic; run gallery build"));
+        }
+        if !root.join(cover_path(theme)).exists() {
+            problems.push(format!("{theme}: no cover; run gallery build"));
         }
     }
     let custom_files = manifest::read_custom(&root.join("custom-themes.tsv"))?;

@@ -3,12 +3,12 @@
 
 use crate::manifest::{self, Row};
 use crate::model::{
-    Blueprint, Palette, Theme, ThemeBlueprint, ThemePalette, blueprint_path, preview_path, read_blueprint, theme_blueprint_path, theme_preview_path,
-    write_json,
+    Blueprint, Palette, Theme, ThemeBlueprint, ThemePalette, blueprint_path, check_preview_collisions, cover_path, preview_path, read_blueprint,
+    theme_blueprint_path, theme_preview_path, write_json,
 };
 use anyhow::{Context, Result, bail, ensure};
 use image::imageops::{self, FilterType};
-use image::{DynamicImage, Rgb, RgbImage};
+use image::{Rgb, RgbImage};
 use rayon::prelude::*;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -18,6 +18,8 @@ use std::process::Command;
 use std::time::Duration;
 
 pub const PREVIEW: (u32, u32) = (640, 360);
+pub const COVER: (u32, u32) = (640, 360);
+const COVER_TILE: (u32, u32) = (320, 180);
 const MOSAIC_TILE: (u32, u32) = (400, 225);
 const MOSAIC_COLUMNS: u32 = 4;
 const MOSAIC_GAP: u32 = 12;
@@ -48,20 +50,20 @@ pub fn default_caches() -> Vec<PathBuf> {
 pub fn run(root: &Path, options: &Options) -> Result<()> {
     let rows = manifest::read(&root.join("wallpapers.tsv"))?;
     manifest::validate(&rows)?;
+    check_preview_collisions(&rows)?;
     let themes = read_themes(root, &rows)?;
     write_json(&root.join("themes.json"), &themes)?;
 
-    // Blueprints and previews need the original, so fetch what is stale first.
-    let stale: Vec<&Row> = rows
+    // Reuse valid blueprints so preview rebuilds never rerun `aether`.
+    let stale_blueprints: Vec<&Row> = rows
         .iter()
         .filter(|r| {
             options.force
-                || !root.join(preview_path(r)).exists()
                 || read_blueprint(root, r).map_or(true, |b| b.wallpaper_sha256 != r.sha256 || b.palette.wallpaper_url != r.url())
         })
         .collect();
-    eprintln!("{} of {} wallpapers need a palette or preview.", stale.len(), rows.len());
-    for (index, r) in stale.iter().enumerate() {
+    eprintln!("{} of {} wallpapers need a blueprint.", stale_blueprints.len(), rows.len());
+    for (index, r) in stale_blueprints.iter().enumerate() {
         let original = original(root, r, &options.caches)?;
         let theme = &themes[&r.theme];
         let colors = extract_palette(&original, theme.light())?;
@@ -77,9 +79,22 @@ pub fn run(root: &Path, options: &Options) -> Result<()> {
             wallpaper_sha256: r.sha256.clone(),
         };
         write_json(&root.join(blueprint_path(r)), &blueprint)?;
-        write_preview(&original, &root.join(preview_path(r)))?;
-        eprintln!("[{:>3}/{}] {}/{}", index + 1, stale.len(), r.theme, r.slug());
+        eprintln!("[{:>3}/{}] blueprint {}/{}", index + 1, stale_blueprints.len(), r.theme, r.slug());
     }
+
+    // Encode each unique wallpaper preview once under docs/p/<sha12>.jpg.
+    let mut seen_sha = std::collections::HashSet::new();
+    let stale_previews: Vec<&Row> = rows
+        .iter()
+        .filter(|r| seen_sha.insert(r.sha256.as_str()))
+        .filter(|r| options.force || !root.join(preview_path(r)).exists())
+        .collect();
+    eprintln!("{} of {} unique previews need encoding.", stale_previews.len(), seen_sha.len());
+    let sources: Vec<(&Row, PathBuf)> = stale_previews
+        .iter()
+        .map(|r| Ok((*r, original(root, r, &options.caches)?)))
+        .collect::<Result<Vec<_>>>()?;
+    sources.par_iter().try_for_each(|(r, src)| write_preview(src, &root.join(preview_path(r))))?;
 
     let groups = manifest::by_theme(&rows);
     for (name, theme) in themes.iter().filter(|(_, t)| t.custom) {
@@ -87,7 +102,10 @@ pub fn run(root: &Path, options: &Options) -> Result<()> {
         write_json(&root.join(theme_blueprint_path(name)), &theme_blueprint(root, name, theme, groups[name.as_str()][0])?)?;
         eprintln!("custom theme {name}");
     }
-    groups.par_iter().try_for_each(|(theme, rows)| write_mosaic(root, &themes[*theme], rows))?;
+    groups.par_iter().try_for_each(|(theme, rows)| {
+        write_mosaic(root, &themes[*theme], rows)?;
+        write_cover(root, &themes[*theme], rows)
+    })?;
     write_hero(root, &groups)?;
     Ok(())
 }
@@ -254,7 +272,7 @@ fn hex(color: &str) -> Rgb<u8> {
 fn tile(root: &Path, row: &Row, size: (u32, u32)) -> Result<RgbImage> {
     let path = root.join(preview_path(row));
     let preview = image::open(&path).with_context(|| format!("open {}", path.display()))?;
-    Ok(DynamicImage::from(preview).resize_to_fill(size.0, size.1, FilterType::Lanczos3).to_rgb8())
+    Ok(preview.resize_to_fill(size.0, size.1, FilterType::Lanczos3).to_rgb8())
 }
 
 /// A contact sheet per theme, laid out on the theme's own background colour.
@@ -273,6 +291,18 @@ fn write_mosaic(root: &Path, theme: &Theme, rows: &[&Row]) -> Result<()> {
         imageops::overlay(&mut sheet, &tile(root, row, MOSAIC_TILE)?, x.into(), y.into());
     }
     write_jpeg(&sheet, &root.join(format!("docs/mosaics/{}.jpg", rows[0].theme)), 82)
+}
+
+/// A lightweight 2x2 cover card (640x360) for the landing page directory.
+fn write_cover(root: &Path, theme: &Theme, rows: &[&Row]) -> Result<()> {
+    let (w, h) = COVER_TILE;
+    let mut cover = RgbImage::from_pixel(COVER.0, COVER.1, hex(&theme.background));
+    for i in 0..4usize {
+        let row = rows[i % rows.len()];
+        let (col, line) = (i as u32 % 2, i as u32 / 2);
+        imageops::overlay(&mut cover, &tile(root, row, COVER_TILE)?, (col * w).into(), (line * h).into());
+    }
+    write_jpeg(&cover, &root.join(cover_path(&rows[0].theme)), 80)
 }
 
 /// One wallpaper per theme, edge to edge: an image stored in this repository
